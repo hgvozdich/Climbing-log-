@@ -106,7 +106,8 @@
   };
 
   // sign-in gate
-  function gate() {
+  async function gate() {
+    if (!document.body) await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
     return new Promise(resolve => {
       const box = document.createElement('div');
       box.id = 'gate';
