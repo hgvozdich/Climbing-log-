@@ -18,7 +18,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#f4f2ed,#101417);--card:light-dark(#ffffff,#181d21);--ink:light-dark(#121619,#eceae4);--mute:light-dark(#5b6166,#a2a7ab);
 --line:light-dark(#dcd8cf,#2a3136);--acc:light-dark(#1d43d8,#7a95ff);--acc2:light-dark(#d9e1ff,#24305e);--sand:light-dark(#e8c39c,#7a5b3c);
---empty:light-dark(#e6e2da,#20262b);--band:#1d43d8;--bandink:#ffffff}
+--empty:light-dark(#e6e2da,#20262b);--band:light-dark(#1b2a35,#151c22);--bandink:#ffffff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
@@ -156,6 +156,18 @@ table.prs{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.pr
 .gchk input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
 .gt{border:0;background:none;text-align:left;padding:8px 0;cursor:pointer;display:grid;gap:2px;width:100%}.gt b{font-size:17px}.goal.done b{text-decoration:line-through;opacity:.6}
 details summary::-webkit-details-marker{display:none}
+@media (max-width:700px){
+body{font-size:15px;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+header .wrap{min-height:48px}header h1{font-size:18px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;border-radius:0;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:0;overflow:visible;box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+nav a{flex:1;justify-content:center;color:var(--mute);font-size:13px;padding:6px 2px;min-height:48px;border-radius:10px}
+nav a[aria-current=page]{background:var(--acc2);color:var(--acc)}
+.hero{padding:18px 0 22px}.hero .big{font-size:clamp(52px,15vw,90px)}.hero .sub{margin-top:12px;font-size:14px}.hero .sub b{font-size:24px}
+.card{padding:14px}.card h3{font-size:17px;margin-bottom:8px}.stat b{font-size:28px}.stat span{font-size:13px}
+.quick .btn{min-height:50px;font-size:16px}
+.years{gap:4px}.years button{padding:6px 10px;font-size:14px}
+blockquote{font-size:17px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script src="config.js"></script>
