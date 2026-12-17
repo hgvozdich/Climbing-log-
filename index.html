@@ -154,7 +154,7 @@ table.prs{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.pr
 .gchk{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}.gchk input{position:absolute;opacity:0}.gchk span{width:24px;height:24px;border:2px solid var(--acc);border-radius:7px;display:block}
 .gchk input:checked+span{background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E") center/18px no-repeat}
 .gchk input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
-.gt{border:0;background:none;text-align:left;padding:8px 0;cursor:pointer;display:grid;gap:2px;width:100%}.gt b{font-size:17px}.goal.done b{text-decoration:line-through;opacity:.6}
+.gt{border:0;background:none;text-align:left;padding:8px 0;cursor:pointer;display:grid;gap:2px;width:100%}.gt b{font-size:17px}.goal.done b{text-decoration:line-through;opacity:.6}.gchk input:disabled+span{opacity:1}
 details summary::-webkit-details-marker{display:none}
 @media (max-width:700px){
 body{font-size:15px;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
@@ -184,6 +184,7 @@ blockquote{font-size:17px}
  <div class="wrap">
   <div class="quick"><a class="btn" href="#log" id="qclimb">+ Log a climb</a><a class="btn alt" href="#training" id="qtrain">+ Log training</a></div>
   <div class="grid">
+   <div class="card" id="wkcard" style="grid-column:1/-1" hidden><h3 id="wkh">This week's plan</h3><div id="wkplan"></div></div>
    <div class="card" style="grid-column:1/-1"><h3>Goals</h3><div id="glist"></div>
     <details id="gadd" style="margin-top:10px"><summary class="btn ghost" style="display:inline-flex;align-items:center;list-style:none;cursor:pointer">+ Add or edit a goal</summary>
     <form id="gform" style="margin:12px 0 0;max-width:none" autocomplete="off">
@@ -626,7 +627,7 @@ function drawLiftChart(){const svg=$('lchart');if(!svg)return;const W=svg.client
 new ResizeObserver(()=>drawLiftChart()).observe($('liftcard'));
 
 /* ---------- home ---------- */
-let PLAN=[],TRIP='',PLANNAME='Your plan',PLANNOTE='',TRIPLABEL='days to go';
+let PLANB=[],checks={},PLAN=[],TRIP='',PLANNAME='Your plan',PLANNOTE='',TRIPLABEL='days to go';
 function renderHome(){const now=pd(today()),dd=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
  const blk=PLAN.find(p=>today()>=p[1]&&today()<=p[2]);const toTrip=TRIP?dd(today(),TRIP):0;$('plancard').hidden=!PLAN.length;$('planname').textContent=PLANNAME;
  const wkN=blk?Math.floor(dd(blk[1],today())/7)+1:0,wkT=blk?Math.ceil((dd(blk[1],blk[2])+1)/7):0;
@@ -638,6 +639,17 @@ function renderHome(){const now=pd(today()),dd=(a,b)=>Math.round((pd(b)-pd(a))/8
  const climbed=new Set(all.filter(e=>!(e.end&&e.end>e.date)).map(e=>e.date)),tr=new Map();for(const t of train)tr.set(t.date,[...(tr.get(t.date)||[]),TN[t.type]||t.type]);
  $('hweek').innerHTML=`<div class="wdots">${days.map(d=>{const c=climbed.has(d),t=tr.has(d);const what=[c?'climbing':'',...(tr.get(d)||[])].filter(Boolean).join(', ');return `<div class="${d===today()?'today':''}"><span>${'MTWTFSS'[days.indexOf(d)]}</span><i class="${c&&t?'both':c?'climb':t?'train':''}" title="${esc(what||'rest')}"></i></div>`}).join('')}</div>
  <div class="legend"><span><i class="sw" style="background:var(--sand)"></i>Climbing</span><span><i class="sw" style="background:var(--acc)"></i>Training</span><span><i class="sw" style="background:linear-gradient(90deg,var(--sand) 50%,var(--acc) 50%)"></i>Both</span></div>`;
+ // this week's plan
+ {const B=PLANB.find(b=>today()>=b.start&&today()<=b.end),A=B&&B.anchors||[];$('wkcard').hidden=!B||(!A.length&&!B.extra);
+ if(B){const wk=days[0],end=days[6],tw=train.filter(t=>t.date>=wk&&t.date<=end),cw=all.filter(e=>e.date<=end&&(e.end||e.date)>=wk);
+  const ns=tw.filter(t=>t.type==='strength').length,auto={sa:ns>=1,sb:ns>=2,pe:tw.some(t=>t.type==='pe'),long:cw.length>0||tw.some(t=>t.type==='long'||(t.type==='cardio'&&+t.minutes>=120))};
+  const man=(checks[wk]||{}).done||[],on=k=>auto[k]||man.includes(k),n=A.filter(a=>on(a.k)).length;
+  const test=B.test&&(dd(B.start,today())<7||dd(today(),B.end)<7);
+  $('wkh').textContent=`This week: ${B.name}`;
+  $('wkplan').innerHTML=(A.length?`<p class="note" style="margin:0 0 6px">${n} of ${A.length} anchors done. Any order; keep the two hard ones off back-to-back days.</p>`:'')+
+  A.map(a=>`<div class="goal${on(a.k)?' done':''}"><label class="gchk"><input type="checkbox" data-wk="${esc(a.k)}"${on(a.k)?' checked':''}${auto[a.k]?' disabled':''} aria-label="Done: ${esc(a.name)}"><span></span></label>
+  <div class="gt" style="cursor:default"><b>${esc(a.name)}</b><span class="note">${esc(a.what)}</span>${auto[a.k]?'<span class="note" style="color:var(--acc);font-weight:600">From your log</span>':''}</div></div>`).join('')+
+  (test?`<p class="note" style="margin-top:10px"><b>Test week.</b> ${esc(B.test)}</p>`:'')+(B.extra?`<p class="note" style="margin-top:8px">${esc(B.extra)}</p>`:'')}}
  // plan
  if(PLAN.length){const p0=pd(PLAN[0][1]),p1=pd(PLAN.at(-1)[2]),span=p1-p0,pos=Math.min(1,Math.max(0,(now-p0)/span));
  $('hplan').innerHTML=`<div class="plan">${PLAN.map(p=>`<div class="${blk&&blk[0]===p[0]?'cur':''}" style="flex:${dd(p[1],p[2])+1}"><b>${esc(p[0])}</b><span>${fmt(p[1])}</span></div>`).join('')}<i class="now" style="left:${(pos*100).toFixed(1)}%"></i></div>
@@ -669,6 +681,7 @@ function renderGoals(){const gs=[...goals].sort((a,b)=>(a.done-b.done)||(a.due||
   return `<div class="goal${g.done?' done':''}"><label class="gchk"><input type="checkbox" data-g="${esc(g.id)}"${g.done?' checked':''} aria-label="Done: ${esc(g.title)}"><span></span></label>
   <button type="button" class="gt" data-ge="${esc(g.id)}"><b>${esc(g.title)}</b><span class="note">${g.due?`${fmt(g.due)}, ${g.due.slice(0,4)}${!g.done&&dl!=null?(dl>0?` · ${dl} days to go`:dl===0?' · today':` · ${-dl} days ago`):''}`:'No date'}</span>${g.notes?`<span class="note">${esc(g.notes)}</span>`:''}${prog}</button></div>`}).join(''):'<p class="note">No goals yet. Add one below.</p>'}
 function gclear(){gedit=null;['g-title','g-due','g-target','g-notes'].forEach(i=>$(i).value='');$('gsave').textContent='Add goal';$('gdel').hidden=$('gcancel').hidden=true}
+$('wkplan').addEventListener('change',async ev=>{const c=ev.target.closest('[data-wk]');if(!c||!db)return;const wk=iso(monday(pd(today())));const cur=new Set((checks[wk]||{}).done||[]);c.checked?cur.add(c.dataset.wk):cur.delete(c.dataset.wk);try{await db.doc('checks/'+wk).set({done:[...cur]})}catch{toast('Could not save.')}});
 $('glist').addEventListener('change',async ev=>{const c=ev.target.closest('[data-g]');if(!c||!db)return;const g=goals.find(x=>x.id===c.dataset.g);if(!g)return;const{id,...d}=g;try{await db.doc('goals/'+id).set({...d,done:c.checked})}catch{toast('Could not save.')}});
 $('glist').addEventListener('click',ev=>{const b=ev.target.closest('[data-ge]');if(!b)return;const g=goals.find(x=>x.id===b.dataset.ge);if(!g)return;$('gadd').open=true;gedit=g.id;$('g-title').value=g.title||'';$('g-due').value=g.due||'';$('g-target').value=g.target||'';$('g-notes').value=g.notes||'';$('gsave').textContent='Save goal';$('gdel').hidden=$('gcancel').hidden=false;$('g-title').focus()});
 $('gform').addEventListener('submit',async ev=>{ev.preventDefault();if(!db){toast('Saving needs you signed in.');return}const title=$('g-title').value.trim();if(!title)return;
@@ -701,7 +714,8 @@ year=new Date().getFullYear();clearForm();tclear();render();renderTraining();rou
   if(!all.some(e=>yearOf(e)===year)&&all.length)year=Math.max(...all.map(yearOf));
   render()},err=>{clearTimeout(timer);$('status').textContent='Your log could not be loaded right now.'});
  db.collection('places').onSnapshot(snap=>{places={};for(const d of snap.docs){const p=d.data();if(p.area&&isFinite(p.lat)&&isFinite(p.lng))places[p.area]=[+p.lat,+p.lng]}if(mapReady)drawMap()},()=>{});
- db.collection('settings').onSnapshot(snap=>{const p=snap.docs.find(d=>d.id==='plan')?.data();if(p){PLAN=(p.blocks||[]).map(b=>[b.name,b.start,b.end]);TRIP=p.trip||'';PLANNAME=p.name||'Your plan';PLANNOTE=p.note||'';TRIPLABEL=p.tripLabel||'days to go'}renderHome()},()=>{});
+ db.collection('settings').onSnapshot(snap=>{const p=snap.docs.find(d=>d.id==='plan')?.data();if(p){PLANB=p.blocks||[];PLAN=PLANB.map(b=>[b.name,b.start,b.end]);TRIP=p.trip||'';PLANNAME=p.name||'Your plan';PLANNOTE=p.note||'';TRIPLABEL=p.tripLabel||'days to go'}renderHome()},()=>{});
+ db.collection('checks').onSnapshot(snap=>{checks=Object.fromEntries(snap.docs.map(d=>[d.id,d.data()]));renderHome()},()=>{});
  db.collection('goals').onSnapshot(snap=>{goals=snap.docs.map(d=>({id:d.id,...d.data()})).filter(g=>g.title);renderGoals()},()=>{});
  db.collection('training').onSnapshot(snap=>{train=snap.docs.map(d=>({id:d.id,...d.data()})).filter(t=>typeof t.date==='string');renderTraining()},()=>{});
  try{assets=await claude.use('assets')}catch{assets=null}if(!assets)$('addph').hidden=true;

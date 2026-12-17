@@ -6,7 +6,7 @@
   const CFG = window.APP_CONFIG || {};
   const sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   window.sb = sb;
-  const COLLS = ['days', 'training', 'goals', 'places', 'settings'];
+  const COLLS = ['days', 'training', 'goals', 'places', 'settings', 'checks'];
   const LS = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch { return d } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
